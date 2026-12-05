@@ -81,7 +81,7 @@ HOST_DEVICE inline uint32_t pendulum_color(double angle1, double angle2, double 
 
 HOST_DEVICE inline float linear_srgb_to_srgb(float x) {
     if (x >= 0.0031308)
-        return 1.055*pow(x, 1.0/2.4) - 0.055;
+        return 1.055f*powf(x, 1.0f/2.4f) - 0.055f;
     return 12.92 * x;
 }
 
