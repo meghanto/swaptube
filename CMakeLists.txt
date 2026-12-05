@@ -75,19 +75,25 @@ if((CMAKE_HIP_COMPILER AND NOT COMPUTE_LANG) OR (COMPUTE_LANG STREQUAL "HIP"))
     add_link_options($<$<COMPILE_LANGUAGE:HIP>:-fgpu-rdc>)
 elseif((CMAKE_CUDA_COMPILER AND NOT COMPUTE_LANG) OR (COMPUTE_LANG STREQUAL "CUDA"))
     message(STATUS "CUDA compiler detected.")
+    if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+        set(CMAKE_CUDA_ARCHITECTURES native)
+    endif()
     enable_language(CUDA)
     add_compile_definitions(-DUSE_NVIDIA)
     message(STATUS "CUDA compiler found: ${CMAKE_CUDA_COMPILER}")
     set(GPU_LANGUAGE CUDA)
-    set(CMAKE_CUDA_STANDARD 17)
+    if(CMAKE_CUDA_COMPILER_VERSION VERSION_LESS "11.0")
+        set(CMAKE_CUDA_STANDARD 14)
+    else()
+        set(CMAKE_CUDA_STANDARD 17)
+    endif()
     set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-    # cmake_minimum_required is already 3.24, so "native" CUDA arch detection is
-    # always available here -- no version guard needed.
-    set(CMAKE_CUDA_ARCHITECTURES native)
-    message(STATUS "CUDA architecture target: native GPU")
+    message(STATUS "CUDA architecture target: ${CMAKE_CUDA_ARCHITECTURES}")
     file(GLOB_RECURSE GPU_SOURCES "src/CUDA/*.cu")
     set(CMAKE_CONFIGURE_DEPENDS ${GPU_SOURCES})
-    add_compile_options($<$<COMPILE_LANGUAGE:CUDA>:-Xcudafe> $<$<COMPILE_LANGUAGE:CUDA>:"--diag_suppress=20012">)
+    if(CMAKE_CUDA_COMPILER_VERSION VERSION_GREATER_EQUAL "11.0")
+        add_compile_options($<$<COMPILE_LANGUAGE:CUDA>:-Xcudafe> $<$<COMPILE_LANGUAGE:CUDA>:"--diag_suppress=20012">)
+    endif()
     set(SWAPTUBE_USE_CUDA ON)
 else()
     message(WARNING "Neither CUDA nor HIP found. Please refer to readme for building without GPU support.")
@@ -373,7 +379,6 @@ if(SWAPTUBE_USE_CUDA)
         target_compile_options(${PROJECT_NAME} PRIVATE
             $<$<COMPILE_LANGUAGE:CUDA>:
                 --expt-relaxed-constexpr
-                -Xcudafe --diag_suppress=20012
                 -Xcompiler=/Zc:preprocessor
             >
         )

@@ -78,6 +78,20 @@ set(CMAKE_CUDA_ARCHITECTURES 75 CACHE STRING "CUDA compute capability" FORCE)
 Then rerun `go.ps1`. Delete or comment out this entry in `local.cmake` to
 return to automatic, adaptive GPU architecture selection.
 
+For a Kepler GPU with compute capability 3.0, use CUDA 10.2 and a compatible
+Visual Studio 2019 toolset. This example selects that compiler and GPU target
+for a CUDA smoketest:
+
+```powershell
+$env:CUDACXX = "$env:ProgramFiles\NVIDIA GPU Computing Toolkit\CUDA\v10.2\bin\nvcc.exe"
+$vcvars = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+.\go.ps1 MandelbrotDemo 640 360 30 -s -c CUDA -CudaArchitectures 30 -VcVars64Path $vcvars
+```
+
+Use a fresh build directory when switching CUDA or Visual Studio versions.
+Video encoding also requires a driver and GPU supported by your FFmpeg NVENC
+build. The smoketest exercises rendering without encoding.
+
 ## 3. Install Git, CMake, Ninja, and shared FFmpeg
 
 SwapTube requires Git, CMake 3.24 or newer, and Ninja to be installed by the

@@ -31,6 +31,10 @@ param(
     [ValidateSet('CUDA', 'HIP')]
     [string]$ComputeLang = 'CUDA',
 
+    [string]$CudaArchitectures,
+
+    [string]$VcVars64Path,
+
     [Alias('q')]
     [switch]$Quiet
 )
@@ -476,12 +480,19 @@ try {
     $cmakeVersion = ((& $cmakeExecutable --version | Select-Object -First 1) -replace '^cmake version\s+', '').Trim()
     $ninjaVersion = ((& $ninjaExecutable --version | Select-Object -First 1)).Trim()
 
-    $vcVars = Find-VcVars64
+    $vcVars = if ($VcVars64Path) {
+        (Get-Item -LiteralPath $VcVars64Path).FullName
+    } else {
+        Find-VcVars64
+    }
     Import-VcVars64 $vcVars
     $pathAfterVcImport = $env:PATH
 
     $cxxCompiler = (Get-Command cl.exe -ErrorAction Stop).Source
     $cmakeArgs = @('-G', 'Ninja', '..', '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_CXX_COMPILER=$cxxCompiler", "-DCMAKE_MAKE_PROGRAM=$ninjaExecutable", "-DCOMPUTE_LANG=$ComputeLang")
+    if ($ComputeLang -eq 'CUDA' -and $CudaArchitectures) {
+        $cmakeArgs += "-DCMAKE_CUDA_ARCHITECTURES=$CudaArchitectures"
+    }
     $msys2Root = Find-Msys2Root
     if ($msys2Root) {
         Assert-Msys2PackageLock $msys2Root
